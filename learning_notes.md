@@ -1,12 +1,11 @@
-# Mayank Johri | Technical Learning Notes
+# Mayank Johri - Personal Python Learning Notes
 
-Updated: 25 November 2026 (Day 3)
+**Updated:** 1 December 2026  
+**Purpose:** Record my attempts, mistakes, corrections, and lessons so future AI mentors can reinforce weak points without restarting completed topics.
 
-These notes preserve my own attempts, corrections, and recurring mistakes. Use with `learning_progress.md` and the master learning context. Answers marked 'corrected' were explained by the mentor, not necessarily independently solved.
+## Day 1 - References, mutability and lists
 
-## Day 1: References, mutability and lists (completed)
-
-### Assignment vs mutation
+### Aliasing, copying and rebinding
 ```python
 a = [1, 2, 3]
 b = a
@@ -14,22 +13,24 @@ c = a.copy()
 b.append(4)
 c.append(5)
 a = [10, 20]
-# a: [10, 20]; b: [1, 2, 3, 4]; c: [1, 2, 3, 5]
+# a: [10, 20]
+# b: [1, 2, 3, 4]
+# c: [1, 2, 3, 5]
 ```
-My answer: Correct, though initially unsure whether rebinding `a` would also change `b`.
-Lesson: `b = a` shares an object; `.copy()` creates a new outer list; reassignment rebinds one name only.
+**My answer:** Correct, but initially unsure whether rebinding `a` changes `b`.  
+**Correction:** `b = a` aliases the same list; `a = [...]` only rebinds `a`; `.copy()` creates a new outer list.
 
-### `+=` vs `+` on lists
 ```python
 a = [10, 20]
 b = a
-a += [30]       # Mutates shared list
-a = a + [40]   # Creates new list and rebinds a
+a += [30]
+a = a + [40]
 # a: [10, 20, 30, 40]; b: [10, 20, 30]
 ```
-My answer: Correct through first mutation; guessed `b=[]` afterward. Correction: `b` still references original list.
+**My mistake:** Thought `b` might become `[]` after the second assignment.  
+**Lesson:** List `+=` mutates the existing list; `+` creates a new list.
 
-### Function arguments and side effects
+### Function side effects
 ```python
 def modify(items):
     items.append(100)
@@ -39,59 +40,33 @@ numbers = [10, 20]
 modify(numbers)
 # numbers: [10, 20, 100]
 ```
-My mistake: Thought no return means no effect and confused scope with mutation. Correction: `append` mutates shared object even if function returns nothing; local reassignment doesn't affect caller binding.
+**My mistake:** Thought no return meant no effect and confused local scope with mutation.  
+**Lesson:** A function can mutate an object without returning it. Rebinding a local parameter does not rebind the caller's name.
 
-### Non-mutating function
-My attempt: `items = items + value` (incorrect when value is an integer).
+**My attempted `add_item`:** `items = items + value`, which fails for an integer value.  
+**Correct:**
 ```python
 def add_item(items, value):
     return items + [value]
 ```
-`append()` mutates a list and returns `None`; returning the mutated list from a function is a separate operation.
+`append()` mutates and returns `None`; a function may separately return the same mutated list.
 
-### Return identity
-- `data = data + [100]`: caller's original unchanged, returned list new, `original is result` False.
-- `data += [100]`: caller's list mutated, return references same list, `original is result` True.
-My mistake: Initially thought both changed caller or return created a copy.
+**Further mistake:** In a function using `return data.copy()`, I missed `.copy()` and predicted that mutating the returned list would mutate the original. Correct: the returned outer list is separate. Later alias/copy check was answered correctly.
 
-### Copy inside function
-```python
-def process(data):
-    data.append(30)
-    return data.copy()
-original = [10, 20]
-result = process(original)
-result.append(40)
-# original: [10, 20, 30]
-# result: [10, 20, 30, 40]
-# original is result: False
-```
-My mistake: Missed `.copy()` when reading and predicted both changed. Later correctly solved a simpler alias/copy exercise.
-
-### Lists and complexity
-- `append`: amortized O(1); `insert(0, x)`: O(n) shifts.
-- My code used `property_ids.pop(103)` to remove value 103. Wrong: `pop` takes an index. Correct: `property_ids.remove(103)`.
-- For entity attributes, I argued dictionaries are more useful than sets. Refinement: dict for key-to-attributes; set for membership-only; list for ordered sequence.
-
-### Mutating while iterating
-```python
-numbers = [2, 4, 6, 8]
-for n in numbers:
-    numbers.remove(n)
-# [4, 8], not []
-```
-My mistake: Assumed every element removed. Removing shifts elements left while iterator advances its index.
-
-My safe solution: collect evens into `removal_list`, then remove each from `numbers`. Correct but repeated `remove` may be O(n^2).
-Optimized version shown during review:
+### List methods and iteration
+- **My mistake:** `property_ids.pop(103)` to remove value 103. `pop` removes by **index**; `remove(103)` removes the first matching **value**.
+- **Correct reasoning:** `append` is amortized O(1); `insert(0, x)` is O(n) because elements shift.
+- **My mistake:** Expected empty output from removing each element while iterating `[2,4,6,8]`. Actual output `[4,8]` because indices shift and elements are skipped.
+- **My safe approach:** Collect even values into a separate list, then remove them from the original. Correct but potentially O(n²) due to repeated searches/shifts.
+- **More efficient solution shown:**
 ```python
 numbers[:] = [x for x in numbers if x % 2 != 0]
 ```
-I correctly analyzed O(n) time and O(k) temporary list space, k = number of retained odd values. Slice assignment preserves list identity.
+I correctly explained O(n) time and O(k) temporary space (k retained elements). Slice assignment preserves list identity.
 
-## Day 2: Tuples, sets, dictionaries (completed), comprehensions (continued Day 3)
+## Day 2 - Tuples, sets, dictionaries and comprehensions
 
-### Tuple with nested mutable lists
+### Tuples and nested mutation
 ```python
 a = ([1, 2], [3, 4])
 b = a
@@ -101,19 +76,14 @@ a[0].append(6)
 a = ([10, 20], [30, 40])
 # b: ([1, 2, 5, 6], [3, 4]); a: ([10, 20], [30, 40])
 ```
-My predictions: Correct. Tuple slots are immutable; referenced nested lists can mutate. `a is b` becomes False after reassignment.
+**My answer:** Correct. Tuple element references cannot be reassigned, but contained lists can mutate.
 
-Bonus:
-```python
-a = ([1, 2], [3, 4])
-a[0] += [5]
-```
-My answer: It updates list. Partially correct: the list changes to `[1,2,5]` **then** a TypeError is raised trying to assign back to tuple slot. A failed operation can leave partial changes.
-Final check: Correctly distinguished `a[0].append(30)` (allowed) from `a[0] = [...]` (TypeError).
+**Bonus:** `a[0] += [5]` when `a` is a tuple holding a list.  
+**My answer:** It updates the list. **Incomplete:** The list is mutated, then tuple item assignment raises `TypeError`. A failing operation may leave a partial side effect.
 
-### Order-preserving deduplication
-My first attempt: `list(set(property_ids))`, which removes duplicates but does not guarantee first-appearance order.
-My corrected independent implementation:
+### Set deduplication
+**My first attempt:** `list(set(property_ids))`. Removes duplicates but does not guarantee original order.  
+**My corrected independent solution:**
 ```python
 def get_unique_properties(property_ids):
     unique_ids = []
@@ -124,29 +94,25 @@ def get_unique_properties(property_ids):
             unique_ids.append(property_id)
     return unique_ids
 ```
-I correctly explained expected O(n) time and O(k) auxiliary space (k unique IDs). Set members must be hashable.
+**My complexity reasoning:** Expected O(n) time and O(k) auxiliary space, where k is unique IDs. Correct. Sets require hashable members.
 
-### Dictionary key equality and hashing
-- Two equal tuple keys `(101, 2026)` map to one dictionary entry; later value overwrites earlier. I answered correctly.
-- Tuple containing a list is unhashable. I answered correctly.
-- `key1 is key2` for equal tuple literals is not a portable guarantee; equality, not identity, determines matching keys with compatible hashes.
-- My incorrect prediction: `1`, `True`, `1.0` might form two keys or error. Correct: all compare equal and have hash 1, so `{1: 'Float'}` with length 1.
-- Follow-up correctly answered: `0` and `False` share one entry, but string `'0'` is distinct: `{0: 'False Value', '0': 'String Zero'}`.
+### Dictionary keys
+- **Correct:** Equal tuple keys map to one entry and later value overwrites the earlier one. A tuple containing a list cannot be a key because the list is unhashable.
+- **My mistake:** Unsure whether `True` is hashable and predicted two keys or error for `data[1]`, `data[True]`, `data[1.0]`. Actual: `{1: 'Float'}`, length 1. `1`, `True`, and `1.0` compare equal and share hash.
+- **Correct follow-up:** `0` and `False` refer to the same key, while string `'0'` is distinct.
+- **Correct:** `d[missing]` raises `KeyError`; `d.get(missing)` returns `None` unless default supplied. I preferred `.get()` universally; refinement: choice depends on data contracts and whether missing data should fail. I chose not to dwell on that judgment question.
 
-### Dictionary lookup choice
-I correctly answered `d[key]` raises KeyError if absent and `d.get(key)` returns None. I initially said always prefer `.get()` to avoid failures. Refinement: missing-key policy is a business/data-contract decision; defaulting required data can silently hide errors. I chose to move on rather than prolong a judgment discussion.
-
-### Dictionary comprehensions
-My first attempt had `p[id]` instead of `p['id']`, attempted an `x = ...` assignment inside comprehension, and used `'low'` instead of `'Low'`.
-Correct transformation:
+### Dictionary comprehension syntax
+**My first attempt:** `p[id]` instead of `p['id']`, an invalid `x = ...` within the comprehension, and lowercase `'low'`.  
+**Correct transformation:**
 ```python
 classification = {
     p['id']: 'High' if p['occupancy'] >= 90 else 'Low'
     for p in properties
 }
 ```
-My next attempt put `if` after the value but before `for` without `else`. This is invalid conditional-expression syntax.
-Correct filtering:
+**My second mistake:** Used `p['id']: p['occupancy'] if ... for p in properties`, which lacks `else`.  
+**Correct filtering:**
 ```python
 filtered = {
     p['id']: p['occupancy']
@@ -154,14 +120,11 @@ filtered = {
     if p['occupancy'] >= 90
 }
 ```
-I correctly reasoned O(n) time, O(k) space where k matches.
+I correctly analyzed O(n) time and O(k) space. On final syntax test, correctly identified filtering and if/else comprehension forms as valid; forgot `0` is even and omitted `{0:0}` from one result. **Topic completed; occasional syntax revision useful.**
 
-Final syntax check: Correctly chose options A (filter after `for`) and C (if/else value before `for`) as valid; B (if without else before `for`) invalid. My Option A output omitted `0`; correction: `0 % 2 == 0`, so `{0: 0, 2: 4, 4: 8}`. Option C output correctly predicted `{0:0, 1:0, 2:4, 3:0, 4:8}`. Integer keys do not need quotes.
-**Status: Dictionary comprehensions completed; revisit syntax and range(0) occasionally.**
+## Day 3 - Function arguments and scope
 
-## Day 3: Functions and scope
-
-### Mutable default arguments (completed)
+### Mutable default arguments
 ```python
 def add_property(property_id, properties=[]):
     properties.append(property_id)
@@ -171,12 +134,13 @@ a = add_property(101)
 b = add_property(102)
 c = add_property(103, [])
 d = add_property(104)
-# a, b, d: [101, 102, 104]; c: [103]
-# a is b: True
+# a, b, d: [101, 102, 104]
+# c: [103]
 ```
-My initial answer: `a` and `b` share `[101,102]`; incorrectly thought `c` and `d` share `[103,104]` because explicit `[]` replaced the default. Correction: default list is created once at function definition; passing `[]` binds a fresh list for that call only, without replacing the stored default.
+**My mistake:** Thought explicitly passing `[]` to `c` would replace the stored default, so `d` would share `c`.  
+**Correction:** Default object is created once at definition. Explicit `[]` creates a separate list for only that call.
 
-Safer default pattern:
+**Safe pattern:**
 ```python
 def process(value, items=None):
     if items is None:
@@ -184,20 +148,9 @@ def process(value, items=None):
     items.append(value)
     return items
 ```
-My correct follow-up:
-```python
-a = process(10)       # [10]
-b = process(20)       # [20]
-shared = [100]
-c = process(30, shared)
-d = process(40, shared)
-# c, d, shared: [100, 30, 40]; same object
-# a and b: separate objects
-```
-Refinement: `items = []` creates a new list and binds the local name; it doesn't 'write a new address' into the old object. Supplying an existing list still permits side effects.
-**Status: Completed, understanding Good.**
+**My follow-up answer:** Correctly predicted separate lists for `process(10)` and `process(20)` and a shared mutated list for two calls given the same explicit `shared` argument.
 
-### Local and global scope (basic understanding; deeper scope deferred by choice)
+### Local/global scope
 ```python
 count = 10
 def update():
@@ -205,72 +158,180 @@ def update():
     count = 20
 update()
 ```
-My prediction: Exception (correct). My reasoning: Global variable isn't visible in function (incorrect). Correction: globals can be read in functions, but assignment to `count` anywhere in the function makes it local unless declared `global`/`nonlocal`; reading before local assignment raises `UnboundLocalError`.
+**My prediction:** Exception, correct. **My reasoning:** Global variables aren't visible inside functions, incorrect.  
+**Correction:** Global variables can be read; assignment makes `count` local throughout the function, so read-before-binding raises `UnboundLocalError`. Even an assignment inside `if False:` causes local classification.
 
-```python
-count = 10
-def update():
-    if False:
-        count = 20
-    print(count)
-update()
-```
-I said I didn't know. Correction: still `UnboundLocalError`; local binding classification does not depend on the branch running. `global count` would direct the function to use the global name.
+**My correct check:** Local `x=200` prints 200 inside function while global `x=100` prints 100 outside. Further scope exercises were deferred by my choice. **LEGB and closures not completed.**
 
-```python
-x = 100
-def test():
-    x = 200
-    print(x)
-test()    # 200
-print(x)  # 100
-```
-My prediction and explanation: Correct. Local `x` is separate from global `x`.
+## Day 4 - `*args`, `**kwargs`, exceptions and context managers
 
-We intentionally skipped another list mutation vs local reassignment exercise because I felt this scope detail had limited immediate value. **Do not mark LEGB/closures as completed.** Revisit when learning closures and decorators.
-
-### `*args` and `**kwargs` (introduced, challenge NOT attempted)
-- `*args` collects extra positional arguments into a tuple.
-- `**kwargs` collects extra keyword arguments into a dictionary.
-- Explicit signatures are usually preferable when the function contract is fixed.
-
-**Pending exercise, do not reveal solution before my attempt:**
+### Variable arguments and unpacking (completed)
+**My original implementation:**
 ```python
 def calculate_metrics(property_id, *args, **kwargs):
-    # My implementation goes here
-    pass
+    print(property_id)
+    dicty = dict()
+    dicty['property_id'] = property_id
+    dicty['total'] = 0
+    dicty['attributes'] = dict()
+    dict_attr = dict()
+    for arg in args:
+        print(arg)
+        dicty['total'] += arg
+    for kwarg, values in kwargs.items():
+        print(kwarg, values)
+        dict_attr[kwarg] = values
+    dicty['attributes'] = dict_attr
+    return dicty
 ```
-Requirements:
-1. Mandatory `property_id`.
-2. `args` are numeric and should be summed.
-3. `kwargs` are extra property attributes.
-4. Return `{'property_id': ..., 'total': ..., 'attributes': {...}}`.
-Example: `calculate_metrics(101, 100, 200, 300, occupancy=95, region='Delhi')` should produce total 600 and attributes containing occupancy and region.
-Also answer: What happens for `calculate_metrics(101)`? Difference between positional numeric arguments and keyword attributes?
+**Assessment:** Logic correct, assuming proper indentation. Debug prints, intermediate dictionary and kwargs-copy loop unnecessary, not conceptual errors.
 
-**Status: Not started. Stop point for next session.**
+**Simplified solution shown by mentor:**
+```python
+def calculate_metrics(property_id, *args, **kwargs):
+    return {
+        'property_id': property_id,
+        'total': sum(args),
+        'attributes': kwargs,
+    }
+```
+**My correct answers:** `*values` unpacks a list into individual positional arguments; `**attributes` unpacks mapping entries into keyword arguments. Calling with a list without `*` makes `args` a tuple containing one list: `([100,200,300],)`. `sum(args)` raises `TypeError` because it tries `0 + [100,200,300]`. I explicitly described the list inside the tuple; mentor initially misread this. **Do not mark as misunderstanding.**
 
-## Mistake-prevention checklist
+### Closures
+A nested-function introduction was given, but I chose to move ahead. **Deferred, not completed.** Revisit alongside decorators when useful.
 
-1. Track object aliases; distinguish mutation from rebinding.
-2. Check for `.copy()` and whether a function mutates inputs.
-3. Remember list `+=` mutates but list `+` creates a new list.
-4. Distinguish `pop(index)` and `remove(value)`.
-5. Avoid deleting from a list while directly iterating over it.
-6. Use list + set when deduplicating with order preservation.
-7. Remember cross-type numeric dictionary keys can compare equal.
-8. In comprehensions, filtering `if` follows `for`; conditional values require `if ... else ...` before `for`.
-9. Remember `range(n)` includes zero and excludes n.
-10. Mutable defaults persist across omitted-argument calls; explicit arguments do not overwrite stored defaults.
-11. Reading a local variable before binding raises `UnboundLocalError`, even if assignment is in unreachable code.
+### `finally` return precedence (completed)
+```python
+def calculate():
+    try:
+        x = 10 / 0
+        return 100
+    except ZeroDivisionError:
+        print('Exception caught')
+        return 200
+    finally:
+        print('Finally executed')
+        return 300
+```
+**My prediction:** `Exception caught`, `Finally executed`, then 200. **Wrong final return.**  
+**Correct:** Returns 300; `finally` return overrides pending 200. Avoid returning from `finally` because it can mask errors and override results.
 
-## Latest master handover
+**My corrected follow-up:** `try: return 100; finally: return 200` returns 200. `try: return 100; finally: print('Cleanup completed')` prints cleanup, then caller prints 100. I answered correctly, with wording refined: `finally` overrides pending return, not the returned object's value.
 
-Date: 25 November 2026
+### Exception propagation (completed)
+```python
+def fetch_data():
+    print('Fetching')
+    raise ValueError('Invalid data')
+
+def transform_data():
+    try:
+        fetch_data()
+    except ValueError:
+        print('Transformation failed')
+        raise
+    finally:
+        print('Transformation cleanup')
+
+def run_pipeline():
+    try:
+        transform_data()
+    except ValueError:
+        print('Pipeline error handled')
+
+run_pipeline()
+```
+**My output:** Included an extra `Invalid data` line and I was unsure whether `finally` happened after caller handler.  
+**Correct:**
+```text
+Fetching
+Transformation failed
+Transformation cleanup
+Pipeline error handled
+```
+**Lesson:** `raise ValueError('Invalid data')` doesn't print the message itself. `finally` executes before the exception reaches the caller's handler. Bare `raise` re-raises current exception.
+
+**Exception translation follow-up (my answer correct):**
+```python
+except ValueError as e:
+    print('Transform error:', e)
+    raise RuntimeError('Transformation failed')
+```
+Outer `except RuntimeError as e` prints `Pipeline error: Transformation failed`. I correctly identified `RuntimeError` as the received type. `raise ... from e` explicitly chains the cause.
+
+**Custom exceptions:** Skipped by my choice because I've worked extensively with them. Not newly assessed.
+
+### Context managers and `__exit__` (IN PROGRESS: revisit tomorrow)
+
+**Concept introduced:**
+```python
+class Manager:
+    def __enter__(self):
+        print('Opening')
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        print('Closing')
+        return True
+```
+- `__enter__` prepares resource and supplies value after `as`.
+- `__exit__` runs when leaving `with`, including when an exception occurs in the block.
+- **Truthy `__exit__` return:** suppresses an exception from the block.
+- **Falsey (`False` or `None`) return:** exception propagates after cleanup.
+- Without an exception, the return value doesn't determine whether the block succeeded.
+- Suppressing all exceptions can hide failed processing. Usually return falsey unless suppression is deliberate.
+
+**My response:** "did not understand the significance of returning from exit function". Mentor explained the True/False distinction with two examples. I asked to stop and revisit tomorrow. **No answer to the final challenge yet; do not mark solved.**
+
+**Pending exercise:**
+```python
+class Manager:
+    def __enter__(self):
+        print('Opening')
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        print('Closing')
+        return True
+
+try:
+    with Manager():
+        print('Processing')
+        raise ValueError('Failed')
+    print('After with')
+except ValueError:
+    print('Exception caught')
+
+print('Program completed')
+```
+1. Predict exact printed lines.
+2. If `return True` becomes `return False`, which message appears and which disappears?
+
+**Do not reveal solution before my next attempt.** If I struggle, explain with one small example, then retry. Next topic after understanding: `contextlib`.
+
+## Revision checklist
+
+- Check aliasing, mutation vs rebinding, and `.copy()`.
+- A function can mutate arguments without returning anything.
+- `pop(index)` vs `remove(value)`; list deletion while iterating can skip elements.
+- `list(set(...))` does not guarantee order.
+- Numeric/bool dictionary keys can compare equal; strings are distinct.
+- In comprehensions: filter `if` after `for`, conditional expression `if ... else ...` before `for`.
+- `range(n)` includes 0.
+- Mutable defaults persist across calls without explicit argument.
+- Local assignment anywhere in a function can cause `UnboundLocalError` on earlier reads.
+- `*values` unpacks; passing `values` does not.
+- Exception messages are not printed just because they are raised.
+- `finally` executes during propagation and its `return` can override prior returns.
+- **Next revision priority:** `__exit__` returning True vs False.
+
+## Latest handover
+
+Date: 1 December 2026
 Phase: 1 - Python Fundamentals
-Topic: Functions: `*args` and `**kwargs`
-Concepts covered: Mutable defaults (completed), local/global scope basics (covered; advanced deferred), introduction to variable positional and keyword arguments
-Problem assigned: Implement `calculate_metrics(property_id, *args, **kwargs)` and answer two conceptual questions
+Topic: Context Managers and Exception Suppression
+Concepts covered: Function argument unpacking, `finally` return behavior, exception propagation and translation, context manager introduction
+Problem assigned: Predict `with` output for `__exit__` returning True versus False
 Problem status: Not started
-My understanding: Good on mutable defaults; basic local/global understood; `*args`/`**kwargs` not yet assessed
-Next topic: Complete `*args` and `**kwargs` exercise, then proceed to closures and decorators at a suitable pace
+My understanding: Good on prior topics; needs revision on context manager suppression
+Next topic: Resume context manager challenge, then `contextlib`
