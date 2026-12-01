@@ -1,99 +1,102 @@
 # Technical Learning Progress Handover
 
 **Learner:** Mayank Johri  
-**Last session:** 25 November 2026 (Day 3)  
+**Updated:** 1 December 2026 (Day 4, session ended)  
 **Phase:** 1 - Python Fundamentals  
-**Weekly target:** 6-7 hours, usually weekdays around 4:00-5:30 PM IST  
-**Career direction:** Senior backend/data platform engineering; ₹45 LPA+ long-term target
+**Weekly target:** 6-7 hours  
+**Goal:** Senior backend/data platform engineering, long-term target ₹45 LPA+
 
-## Current position
+## Resume here tomorrow
 
-**Current topic:** Functions: `*args` and `**kwargs`  
-**Status:** Introduced, exercise **not started**. Session stopped at user's request.  
-**Next action:** Ask Mayank to implement `calculate_metrics()` and answer the two conceptual questions below. Do not reveal the implementation first.
+**Current topic: Context managers and exception suppression (`__exit__`)**  
+**Status: In progress, needs revisit.** Mayank explicitly requested to stop today and revisit tomorrow. Do **not** mark context managers complete or jump to `contextlib`.
 
-## Completed
+### Pending exercise (not attempted)
 
-| Topic | Assessment | Notes |
+```python
+class Manager:
+    def __enter__(self):
+        print("Opening")
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        print("Closing")
+        return True
+
+try:
+    with Manager():
+        print("Processing")
+        raise ValueError("Failed")
+    print("After with")
+except ValueError:
+    print("Exception caught")
+
+print("Program completed")
+```
+
+Ask:
+1. What is printed, in order?
+2. If `return True` changes to `return False`, which message appears and which disappears?
+
+**Mentor guidance:** Begin with a short reminder: a truthy `__exit__` return suppresses an exception raised inside `with`; falsey return propagates it. Let Mayank reason through the outputs. If unclear, use one simpler example, not a lecture. Then move to `contextlib` only after understanding is demonstrated.
+
+## Topic status
+
+| Topic | Status | Assessment |
 |---|---|---|
-| Variables, references and mutability | Good | Early confusion about side effects, aliasing and `.copy()` resolved through practice |
-| Lists and iteration | Good | `pop` vs `remove`, iteration mutation, slice assignment, complexity |
-| Tuples and nested mutability | Good | Correctly reasoned about nested lists; learned tuple `+=` partial mutation/exception |
-| Sets and ordered deduplication | Good | Independently implemented set + list; O(n) expected time, O(k) space |
-| Dictionary hashability and lookup basics | Good | Learned cross-type numeric key equality; missing-key policy is context-dependent |
-| Dictionary comprehensions | Good, syntax to revisit | Final valid/invalid syntax exercise solved; initially omitted zero in `range(5)` |
-| Mutable default function arguments | Good | Follow-up with `None` defaults and shared list solved correctly |
+| Variables, references and mutability | Completed | Good |
+| Lists, iteration and complexity | Completed | Good |
+| Tuples and nested mutability | Completed | Good |
+| Sets and order-preserving deduplication | Completed | Good |
+| Dictionaries, equality and hashability | Completed | Good |
+| Dictionary comprehensions | Completed | Good; occasional syntax revision |
+| Mutable default arguments | Completed | Good |
+| Local/global scope | Basics covered; advanced deferred | Basic example correct; revisit with closures |
+| `*args`, `**kwargs`, unpacking | Completed | Good |
+| Closures and `nonlocal` | Deferred at user's request | Not assessed |
+| `finally` return precedence | Completed | Good after correction |
+| Exception propagation and translation | Completed | Good |
+| Custom exceptions | Skipped by user's choice (professional experience) | Not assessed in this roadmap |
+| Context managers and `__exit__` | **In progress** | Needs revisit tomorrow |
 
-## Partially covered / deferred
+## Day 4: What happened
 
-- **Local/global scope:** Basic local vs global example solved correctly. `UnboundLocalError` from a read before local assignment explained, including unreachable assignment. More scope and mutation exercises deferred at Mayank's request; LEGB and closures **not completed**.
-- **Function arguments:** `*args` and `**kwargs` introduced but no challenge attempt yet.
+### `*args` and `**kwargs`
+- Mayank implemented `calculate_metrics(property_id, *args, **kwargs)` using a loop to sum positional numbers and a loop to copy keyword attributes. Logic was correct; mentor suggested simpler `sum(args)` and direct use of `kwargs`.
+- Mayank correctly explained `*values` unpacks positional arguments and `**attributes` unpacks keyword arguments.
+- Mayank correctly predicted that passing a list without `*` yields a tuple containing one list and `sum(args)` raises `TypeError`. Mentor initially overcorrected his wording; user clarified he already meant a list inside a tuple. Do not record that as a conceptual failure.
 
-## Pending challenge (resume here)
+### Closures
+- Basic introduction and counter question presented; Mayank opted to move on. **Not completed.**
 
-```python
-def calculate_metrics(property_id, *args, **kwargs):
-    # Implement this yourself
-    pass
-```
+### Exceptions
+- Initially predicted `200` instead of `300` when `except` returned 200 and `finally` returned 300. Learned that a return in `finally` overrides pending returns and can suppress exceptions.
+- Correctly predicted follow-up cases: `try: return 100; finally: return 200` returns 200; cleanup-only `finally` prints before 100 is returned.
+- In propagation exercise, initially included `Invalid data` as printed output even though it was only the exception message, and was unsure whether `finally` runs before the caller's handler. Corrected: raising does not itself print; `finally` executes during propagation before outer handler.
+- Correctly solved exception translation: `Transform error: Invalid data`, `Pipeline error: Transformation failed`; `RuntimeError` reaches outer handler. Explained bare `raise` vs raising a new exception. Explicit `raise ... from e` discussed.
+- Custom exceptions skipped because already familiar from professional experience.
 
-Requirements:
-1. `property_id` is mandatory.
-2. `*args` contains numeric values; calculate their sum.
-3. `**kwargs` contains additional property attributes.
-4. Return a dictionary with keys `property_id`, `total`, and `attributes`.
+### Context managers
+- Introduced `with`, `__enter__`, `__exit__`, and exception suppression.
+- Mayank explicitly said he did not understand why the return value from `__exit__` matters.
+- Mentor explained: `True` suppresses exceptions from the block, `False`/`None` allows propagation; `__exit__` still runs for cleanup. A second prediction exercise was assigned but **not attempted**.
+- Mayank requested to end for today and revisit tomorrow.
 
-Example call:
-```python
-calculate_metrics(101, 100, 200, 300, occupancy=95, region="Delhi")
-```
+## Revision flags
 
-Expected result:
-```python
-{
-    "property_id": 101,
-    "total": 600,
-    "attributes": {"occupancy": 95, "region": "Delhi"}
-}
-```
-
-Questions:
-1. What happens when calling `calculate_metrics(101)`?
-2. What differs between `calculate_metrics(101, 100, 200)` and `calculate_metrics(101, occupancy=100, units=200)`?
-
-**Problem status:** Not started. **Understanding:** Not yet assessed.
-
-## Significant mistakes worth revisiting
-
-- Assumed no return means no mutation can persist; corrected.
-- Missed `.copy()` in code; read operations carefully.
-- Used `pop(value)` instead of `remove(value)`.
-- Assumed list deletion during iteration removes every element.
-- Initially used `list(set(...))` despite ordering requirement.
-- Didn't know `True`, `1`, and `1.0` are equivalent dictionary keys.
-- Mixed conditional value expressions with comprehension filters.
-- Initially thought explicit `[]` replaces a function's stored mutable default.
-- Initially believed globals aren't visible in functions; learned local assignment classification.
-
-Detailed attempts, corrected examples, and explanations: **`learning_notes.md`**.
-
-## Instructions for the next AI mentor
-
-1. Continue directly with the pending `*args`/`**kwargs` challenge.
-2. Let Mayank attempt code before showing the solution.
-3. Review correctness, edge cases, readability and complexity as appropriate.
-4. Teach one concept at a time, not a long lecture.
-5. Do not reopen settled judgment calls or repeat basic scope exercises unless they become relevant to closures/decorators.
-6. Occasionally use brief revision exercises from `learning_notes.md`.
-7. At the end, update both notes and this handover. Do not mark unfinished work complete.
+1. Distinguish an exception's message from something explicitly printed.
+2. `finally` can override a pending return; avoid returning from `finally`.
+3. `__exit__` truthy/falsey return controls exception suppression, not whether cleanup runs.
+4. Earlier syntax pitfalls: filtering `if` in comprehensions comes after `for`; conditional values need `else`.
+5. Do not repeat basic reference or scope lessons unless needed for a new topic.
 
 ## Master tracking record
 
-**Date:** 25 November 2026  
+**Date:** 1 December 2026  
 **Phase:** 1 - Python Fundamentals  
-**Topic:** Functions: `*args` and `**kwargs`  
-**Concepts covered:** Mutable default arguments and their persistence; `None` default pattern; basic local/global scope; introduction to `*args` and `**kwargs`  
-**Problem assigned:** `calculate_metrics()` implementation and conceptual questions  
+**Topic:** Context Managers and Exception Suppression  
+**Concepts covered:** `*args`/`**kwargs` unpacking; `finally` return precedence; exception propagation, re-raising and translation; introduction to `__enter__`, `__exit__` and exception suppression  
+**Problem assigned:** Predict context manager output with `__exit__` returning `True` vs `False`  
 **Problem status:** Not started  
-**My understanding:** Good on mutable defaults; basic scope understood; `*args`/`**kwargs` not assessed  
-**Next topic:** Finish `*args`/`**kwargs`, then closures/decorators when ready
+**My understanding:** Good on function argument unpacking and exception propagation; needs revision on `__exit__` return significance  
+**Next topic:** Resume context manager exercise, then `contextlib`
